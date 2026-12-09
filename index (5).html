@@ -1,0 +1,1379 @@
+<!DOCTYPE html>
+<html lang="ru">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Рандом Шахматы — Chaos Chess</title>
+  <style>
+    :root {
+      --bg: #0b1120;
+      --panel: #131c31;
+      --panel-2: #1c2842;
+      --text: #f1f5f9;
+      --muted: #94a3b8;
+      --accent: #38bdf8;
+      --accent-hover: #0ea5e9;
+      --success: #22c55e;
+      --danger: #ef4444;
+      --warn: #f59e0b;
+      --border: rgba(255, 255, 255, 0.08);
+      --light-sq: #f0d9b5;
+      --dark-sq: #b58863;
+    }
+
+    * { box-sizing: border-box; }
+
+    body {
+      margin: 0;
+      font-family: "Inter", -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif;
+      background: radial-gradient(circle at top, #17233d 0%, var(--bg) 65%);
+      color: var(--text);
+      min-height: 100vh;
+      display: flex;
+      flex-direction: column;
+    }
+
+    body.theme-wood { --light-sq: #f0d9b5; --dark-sq: #b58863; }
+    body.theme-emerald { --light-sq: #eeeed2; --dark-sq: #769656; }
+    body.theme-ocean { --light-sq: #dee3e6; --dark-sq: #8ca2ad; }
+    body.theme-purple { --light-sq: #e8dff5; --dark-sq: #8e6bbf; }
+    body.theme-dark { --light-sq: #475569; --dark-sq: #1e293b; }
+
+    /* Top Navbar */
+    header {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      padding: 12px 24px;
+      background: rgba(19, 28, 49, 0.92);
+      backdrop-filter: blur(10px);
+      border-bottom: 1px solid var(--border);
+      position: sticky;
+      top: 0;
+      z-index: 30;
+    }
+
+    .logo {
+      display: flex;
+      align-items: center;
+      gap: 10px;
+      font-size: 19px;
+      font-weight: 800;
+      letter-spacing: 0.3px;
+    }
+
+    .logo-badge {
+      font-size: 11px;
+      background: rgba(56, 189, 248, 0.15);
+      color: var(--accent);
+      border: 1px solid rgba(56, 189, 248, 0.35);
+      padding: 2px 8px;
+      border-radius: 999px;
+    }
+
+    .nav-actions {
+      display: flex;
+      align-items: center;
+      gap: 10px;
+    }
+
+    button {
+      background: var(--panel-2);
+      color: var(--text);
+      border: 1px solid var(--border);
+      border-radius: 10px;
+      padding: 8px 14px;
+      font-size: 13px;
+      font-weight: 600;
+      cursor: pointer;
+      transition: all 0.15s ease;
+    }
+
+    button:hover { border-color: rgba(255, 255, 255, 0.25); transform: translateY(-1px); }
+    button:active { transform: translateY(0); }
+    button.primary { background: var(--accent); color: #051b2c; border: none; }
+    button.primary:hover { background: var(--accent-hover); }
+    button.success { background: var(--success); color: #052e16; border: none; }
+    button.danger { background: var(--danger); color: #fff; border: none; }
+    button.warn { background: var(--warn); color: #1c1100; border: none; }
+
+    /* Main 3-column desktop layout */
+    .workspace {
+      flex: 1;
+      max-width: 1340px;
+      width: 100%;
+      margin: 0 auto;
+      padding: 20px;
+      display: grid;
+      grid-template-columns: 300px minmax(360px, 560px) 320px;
+      gap: 20px;
+      align-items: start;
+      justify-content: center;
+    }
+
+    @media (max-width: 1060px) {
+      .workspace {
+        grid-template-columns: 1fr;
+        max-width: 600px;
+      }
+    }
+
+    .card {
+      background: var(--panel);
+      border: 1px solid var(--border);
+      border-radius: 16px;
+      padding: 16px;
+      box-shadow: 0 12px 30px rgba(0, 0, 0, 0.3);
+      display: flex;
+      flex-direction: column;
+      gap: 14px;
+    }
+
+    .card-title {
+      font-size: 12px;
+      font-weight: 800;
+      letter-spacing: 0.8px;
+      text-transform: uppercase;
+      color: var(--muted);
+      display: flex;
+      align-items: center;
+      gap: 8px;
+      border-bottom: 1px solid var(--border);
+      padding-bottom: 10px;
+    }
+
+    .army-row {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      background: var(--panel-2);
+      padding: 10px 12px;
+      border-radius: 10px;
+      font-size: 13px;
+    }
+
+    .army-counts {
+      font-weight: 700;
+      color: var(--warn);
+      font-family: monospace;
+      font-size: 13px;
+    }
+
+    .history-box {
+      height: 220px;
+      overflow-y: auto;
+      background: var(--bg);
+      border: 1px solid var(--border);
+      border-radius: 10px;
+      padding: 10px;
+      font-family: monospace;
+      font-size: 13px;
+      line-height: 1.6;
+    }
+
+    .history-line {
+      display: flex;
+      justify-content: space-between;
+      padding: 2px 4px;
+      border-bottom: 1px solid rgba(255,255,255,0.03);
+    }
+
+    .board-column {
+      display: flex;
+      flex-direction: column;
+      gap: 10px;
+    }
+
+    .player-strip {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      background: var(--panel);
+      border: 1px solid var(--border);
+      border-radius: 12px;
+      padding: 10px 14px;
+    }
+
+    .player-strip.active {
+      border-color: var(--accent);
+      box-shadow: 0 0 0 1px rgba(56, 189, 248, 0.35);
+    }
+
+    .player-info {
+      display: flex;
+      flex-direction: column;
+      gap: 2px;
+    }
+
+    .player-title {
+      font-weight: 700;
+      font-size: 14px;
+    }
+
+    .captured-strip {
+      font-size: 13px;
+      min-height: 18px;
+      color: var(--muted);
+    }
+
+    .timer {
+      font-variant-numeric: tabular-nums;
+      font-size: 20px;
+      font-weight: 800;
+      background: var(--bg);
+      padding: 6px 12px;
+      border-radius: 10px;
+      border: 1px solid var(--border);
+    }
+
+    .timer.low { color: var(--danger); border-color: var(--danger); }
+
+    .board-container {
+      width: 100%;
+      aspect-ratio: 1 / 1;
+      display: grid;
+      grid-template-columns: repeat(8, 1fr);
+      grid-template-rows: repeat(8, 1fr);
+      border-radius: 14px;
+      overflow: hidden;
+      border: 3px solid var(--panel-2);
+      box-shadow: 0 16px 40px rgba(0, 0, 0, 0.5);
+    }
+
+    .square {
+      position: relative;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      cursor: pointer;
+      user-select: none;
+    }
+
+    .square.light { background: var(--light-sq); }
+    .square.dark { background: var(--dark-sq); }
+    .square.selected { background: #93c5fd !important; outline: 3px inset #2563eb; }
+    .square.last-move { box-shadow: inset 0 0 0 3px rgba(250, 204, 21, 0.8); }
+    .square.in-check { background: rgba(239, 68, 68, 0.78) !important; box-shadow: inset 0 0 0 3px #fca5a5; }
+
+    .square.hint-move::after {
+      content: "";
+      width: 26%;
+      height: 26%;
+      border-radius: 50%;
+      background: rgba(16, 185, 129, 0.8);
+    }
+
+    .square.hint-capture::after {
+      content: "";
+      position: absolute;
+      inset: 8%;
+      border-radius: 50%;
+      border: 3px solid rgba(239, 68, 68, 0.85);
+    }
+
+    .piece {
+      font-size: clamp(28px, 4.2vw, 48px);
+      line-height: 1;
+      pointer-events: none;
+      z-index: 2;
+    }
+
+    .piece.w { color: #ffffff; text-shadow: 0 2px 4px rgba(0,0,0,0.85); }
+    .piece.b { color: #0f172a; text-shadow: 0 1px 1px rgba(255,255,255,0.4); }
+
+    .control-group {
+      display: flex;
+      flex-direction: column;
+      gap: 8px;
+    }
+
+    .control-label {
+      font-size: 12px;
+      color: var(--muted);
+      font-weight: 600;
+    }
+
+    .grid-2 {
+      display: grid;
+      grid-template-columns: repeat(2, 1fr);
+      gap: 8px;
+    }
+
+    input, select {
+      width: 100%;
+      background: var(--bg);
+      color: var(--text);
+      border: 1px solid var(--border);
+      border-radius: 10px;
+      padding: 9px 12px;
+      font-size: 13px;
+    }
+
+    .status-pill {
+      background: rgba(56, 189, 248, 0.12);
+      border: 1px solid rgba(56, 189, 248, 0.35);
+      color: #e0f2fe;
+      padding: 9px 12px;
+      border-radius: 10px;
+      font-size: 13px;
+      font-weight: 600;
+      text-align: center;
+    }
+
+    .status-pill.check-alert {
+      background: rgba(239, 68, 68, 0.2);
+      border-color: rgba(239, 68, 68, 0.6);
+      color: #fecaca;
+    }
+
+    .modal-overlay {
+      position: fixed;
+      inset: 0;
+      background: rgba(0, 0, 0, 0.72);
+      display: none;
+      align-items: center;
+      justify-content: center;
+      padding: 16px;
+      z-index: 60;
+    }
+
+    .modal-overlay.open { display: flex; }
+
+    .modal-box {
+      width: 100%;
+      max-width: 440px;
+      background: var(--panel);
+      border: 1px solid var(--border);
+      border-radius: 16px;
+      padding: 20px;
+      display: flex;
+      flex-direction: column;
+      gap: 14px;
+      box-shadow: 0 20px 50px rgba(0, 0, 0, 0.6);
+    }
+
+    .modal-head {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      font-size: 16px;
+      font-weight: 700;
+    }
+
+    .toast {
+      position: fixed;
+      top: 68px;
+      right: 20px;
+      background: var(--panel);
+      color: var(--text);
+      border: 1px solid var(--accent);
+      padding: 10px 16px;
+      border-radius: 12px;
+      font-size: 13px;
+      font-weight: 600;
+      z-index: 90;
+      display: none;
+      box-shadow: 0 10px 25px rgba(0,0,0,0.45);
+    }
+
+    .toast.show { display: block; }
+    .hidden { display: none !important; }
+  </style>
+</head>
+<body class="theme-wood">
+  <header>
+    <div class="logo">
+      <span>♟️ Рандом Шахматы</span>
+      <span class="logo-badge">CHAOS MODE</span>
+    </div>
+    <div class="nav-actions">
+      <button id="soundToggleBtn" title="Звук">🔊</button>
+      <button id="ownerShieldBtn" class="hidden" title="Подтвердить ПИН владельца">🛡️</button>
+      <button class="warn hidden" id="adminPanelBtn">⚡ ЧИТЫ / АДМИН</button>
+      <button class="primary" id="authBtn">Войти / Регистрация</button>
+    </div>
+  </header>
+
+  <div id="toast" class="toast"></div>
+
+  <div class="workspace">
+    <!-- Left Column: Army Composition & Move History -->
+    <div style="display:flex; flex-direction:column; gap:16px;">
+      <div class="card">
+        <div class="card-title">⚔️ СОСТАВ АРМИЙ</div>
+        <div class="army-row">
+          <span>⚪ Белые:</span>
+          <span class="army-counts" id="whiteArmyCounts">—</span>
+        </div>
+        <div class="army-row">
+          <span>⚫ Чёрные:</span>
+          <span class="army-counts" id="blackArmyCounts">—</span>
+        </div>
+        <div style="font-size:12px; color:var(--muted);">
+          Пешки на 2-й и 7-й линиях нетронуты. Случайные фигуры выставляются строго на свою линию (ряд 1 у белых и ряд 8 у чёрных). Победа — только матом.
+        </div>
+      </div>
+
+      <div class="card">
+        <div class="card-title">📜 ИСТОРИЯ ХОДОВ</div>
+        <div class="history-box" id="historyBox">Пока нет ходов</div>
+      </div>
+    </div>
+
+    <!-- Center Column: Players + Board -->
+    <div class="board-column">
+      <div class="status-pill" id="statusBanner">Ход белых • Мат вместо взятия короля</div>
+
+      <div class="player-strip" id="blackStrip">
+        <div class="player-info">
+          <div class="player-title" id="blackPlayerLabel">⚫ Чёрные (Бот)</div>
+          <div class="captured-strip" id="blackCaptured"></div>
+        </div>
+        <div class="timer" id="blackTimer">10:00</div>
+      </div>
+
+      <div class="board-container" id="board"></div>
+
+      <div class="player-strip active" id="whiteStrip">
+        <div class="player-info">
+          <div class="player-title" id="whitePlayerLabel">⚪ Белые (Вы)</div>
+          <div class="captured-strip" id="whiteCaptured"></div>
+        </div>
+        <div class="timer" id="whiteTimer">10:00</div>
+      </div>
+    </div>
+
+    <!-- Right Column: Game Modes, Online Link, Time & Board Themes -->
+    <div style="display:flex; flex-direction:column; gap:16px;">
+      <div class="card">
+        <div class="card-title">🎮 УПРАВЛЕНИЕ И РЕЖИМ</div>
+        <button class="primary" id="newGameBtn">🎲 Новая рандом-партия</button>
+
+        <div class="control-group">
+          <div class="control-label">Соперник:</div>
+          <div class="grid-2">
+            <button id="modeBotEasy">🤖 Бот (Лёгкий)</button>
+            <button id="modeBotMed">🤖 Бот (Средний)</button>
+            <button id="modeBotHard">🤖 Бот (Сложный)</button>
+            <button id="modeLocal">👥 Вдвоём</button>
+          </div>
+        </div>
+
+        <div class="control-group">
+          <div class="control-label">Контроль времени:</div>
+          <div class="grid-2">
+            <button class="tc-btn" data-tc="1,0,Пуля 1+0">Пуля 1+0</button>
+            <button class="tc-btn" data-tc="3,2,Блиц 3+2">Блиц 3+2</button>
+            <button class="tc-btn" data-tc="10,0,Рапид 10+0">Рапид 10+0</button>
+            <button class="tc-btn" data-tc="30,0,Классика 30+0">Классика 30+0</button>
+          </div>
+        </div>
+      </div>
+
+      <div class="card">
+        <div class="card-title">🌐 ОНЛАЙН ПО ССЫЛКЕ</div>
+        <button class="success" id="createRoomBtn">+ Создать комнату и ссылку</button>
+        <input id="inviteLinkInput" readonly placeholder="Ссылка для друга появится здесь" />
+        <div class="grid-2">
+          <button id="copyLinkBtn">📋 Копировать</button>
+          <button id="joinCodeBtn">🚪 Войти по коду</button>
+        </div>
+      </div>
+
+      <div class="card">
+        <div class="card-title">🎨 ДИЗАЙН ДОСКИ</div>
+        <select id="themeSelect">
+          <option value="theme-wood">Классическое дерево</option>
+          <option value="theme-emerald">Турнирный изумруд</option>
+          <option value="theme-ocean">Ледяной океан</option>
+          <option value="theme-purple">Неоновый аметист</option>
+          <option value="theme-dark">Тёмный графит</option>
+        </select>
+      </div>
+    </div>
+  </div>
+
+  <!-- Auth Modal -->
+  <div class="modal-overlay" id="authModal">
+    <div class="modal-box">
+      <div class="modal-head">
+        <span>👤 Аккаунт игрока</span>
+        <button onclick="closeModal('authModal')">✕</button>
+      </div>
+      <div id="authFormArea" style="display:flex; flex-direction:column; gap:10px;">
+        <input id="loginInput" placeholder="Логин или Email" />
+        <input id="passInput" type="password" placeholder="Пароль" />
+        <div class="grid-2">
+          <button class="primary" id="loginSubmitBtn">Войти</button>
+          <button class="success" id="regSubmitBtn">Регистрация</button>
+        </div>
+      </div>
+      <div id="authProfileArea" class="hidden" style="display:flex; flex-direction:column; gap:10px;">
+        <div id="profileDetails"></div>
+        <button class="danger" id="logoutBtn">Выйти из аккаунта</button>
+      </div>
+    </div>
+  </div>
+
+  <!-- Owner PIN Verification Modal -->
+  <div class="modal-overlay" id="pinModal">
+    <div class="modal-box">
+      <div class="modal-head">
+        <span>🔐 Подтверждение владельца</span>
+        <button onclick="closeModal('pinModal')">✕</button>
+      </div>
+      <div style="font-size:13px; color:var(--muted);">
+        Введите секретный ПИН-код владельца для разблокировки админ-панели:
+      </div>
+      <input id="ownerPinInput" type="password" inputmode="numeric" placeholder="Секретный ПИН-код" />
+      <button class="primary" id="verifyPinBtn">Разблокировать админку</button>
+    </div>
+  </div>
+
+  <!-- Admin Cheat Modal -->
+  <div class="modal-overlay" id="adminModal">
+    <div class="modal-box">
+      <div class="modal-head">
+        <span>⚡ Админ Чит-панель (Только владелец)</span>
+        <button onclick="closeModal('adminModal')">✕</button>
+      </div>
+      <div class="control-label">Действие по клику на доску:</div>
+      <div class="grid-2">
+        <button class="danger" id="cheatRemoveBtn">🗑️ Удалить фигуру</button>
+        <button id="cheatNormalBtn">✋ Обычный режим</button>
+      </div>
+      <div class="grid-2">
+        <select id="spawnColor">
+          <option value="w">Белые (⚪)</option>
+          <option value="b">Чёрные (⚫)</option>
+        </select>
+        <select id="spawnType">
+          <option value="q">Ферзь (♕)</option>
+          <option value="r">Ладья (♖)</option>
+          <option value="b">Слон (♗)</option>
+          <option value="n">Конь (♘)</option>
+          <option value="p">Пешка (♙)</option>
+          <option value="k">Король (♔)</option>
+        </select>
+      </div>
+      <button class="primary" id="cheatSpawnBtn">➕ Включить спавн фигуры</button>
+      <div class="grid-2">
+        <button id="cheatSwapTurnBtn">🔄 Передать ход</button>
+        <button class="success" id="cheatAddTimeBtn">⏱️ +60 сек себе</button>
+      </div>
+      <button class="warn" id="cheatAllQueensBtn">👑 Превратить свои пешки в ферзей</button>
+    </div>
+  </div>
+
+  <script>
+    // =========================================================================
+    // НАСТРОЙКИ ВЛАДЕЛЬЦА
+    // =========================================================================
+    const OWNER_LOGIN = "marmahka";
+    const OWNER_PIN_HASH = "7d12ba56e9f8b3dc64f77c87318c4f37bc12cfbf1a37573cdf3e4fa683f20155";
+    // =========================================================================
+
+    async function sha256Hex(str) {
+      const buf = await crypto.subtle.digest("SHA-256", new TextEncoder().encode(str));
+      return Array.from(new Uint8Array(buf)).map(b => b.toString(16).padStart(2, "0")).join("");
+    }
+
+    const SYMBOLS = {
+      w: { k: "♔", q: "♕", r: "♖", b: "♗", n: "♘", p: "♙" },
+      b: { k: "♚", q: "♛", r: "♜", b: "♝", n: "♞", p: "♟" }
+    };
+    const VALUES = { p: 1, n: 3, b: 3, r: 5, q: 9, k: 100 };
+
+    const state = {
+      board: Array.from({ length: 8 }, () => Array(8).fill(null)),
+      turn: "w",
+      selected: null,
+      moves: [],
+      lastMove: null,
+      captured: { w: [], b: [] },
+      history: [],
+      gameOver: false,
+      endReason: null, // "checkmate" | "stalemate" | "timeout"
+      winner: null,
+      mode: "bot",
+      botLevel: "medium",
+      tc: { min: 10, inc: 0, label: "Рапид 10+0" },
+      clocks: { w: 600, b: 600 },
+      sound: true,
+      user: null,
+      pinVerified: false,
+      cheatMode: null,
+      roomId: null,
+      role: null,
+      channel: null
+    };
+
+    let clockTimer = null;
+
+    function toast(msg) {
+      const el = document.getElementById("toast");
+      el.textContent = msg;
+      el.classList.add("show");
+      clearTimeout(toast._t);
+      toast._t = setTimeout(() => el.classList.remove("show"), 2600);
+    }
+
+    function playBeep(freq = 440) {
+      if (!state.sound) return;
+      try {
+        const ctx = new (window.AudioContext || window.webkitAudioContext)();
+        const osc = ctx.createOscillator();
+        const gain = ctx.createGain();
+        osc.frequency.value = freq;
+        gain.gain.value = 0.05;
+        osc.connect(gain);
+        gain.connect(ctx.destination);
+        osc.start();
+        osc.stop(ctx.currentTime + 0.08);
+      } catch {}
+    }
+
+    function openModal(id) { document.getElementById(id).classList.add("open"); }
+    function closeModal(id) { document.getElementById(id).classList.remove("open"); }
+
+    // --- CHAOS GENERATOR ---
+    // Пешки остаются на 2-й (индекс 6) и 7-й (индекс 1) линиях.
+    // Случайные фигуры выставляются ТОЛЬКО на свою линию: ряд 7 (1-я линия белых) и ряд 0 (8-я линия чёрных).
+    function generateChaosBoard() {
+      const b = Array.from({ length: 8 }, () => Array(8).fill(null));
+      for (let c = 0; c < 8; c++) {
+        b[6][c] = { color: "w", type: "p" };
+        b[1][c] = { color: "b", type: "p" };
+      }
+
+      function spawnOnRank(color, rankRow) {
+        const cols = [0, 1, 2, 3, 4, 5, 6, 7];
+        for (let i = cols.length - 1; i > 0; i--) {
+          const j = Math.floor(Math.random() * (i + 1));
+          [cols[i], cols[j]] = [cols[j], cols[i]];
+        }
+
+        // Ровно 1 король + от 1 до 7 случайных фигур на 8 клетках своей линии
+        const linePieces = ["k"];
+        const extraCount = Math.floor(Math.random() * 7) + 1;
+        const pool = ["q", "r", "b", "n"];
+        for (let i = 0; i < extraCount && linePieces.length < 8; i++) {
+          linePieces.push(pool[Math.floor(Math.random() * pool.length)]);
+        }
+
+        // Перемешиваем фигуры, чтобы король и остальные стояли случайно
+        for (let i = linePieces.length - 1; i > 0; i--) {
+          const j = Math.floor(Math.random() * (i + 1));
+          [linePieces[i], linePieces[j]] = [linePieces[j], linePieces[i]];
+        }
+
+        linePieces.forEach((type, idx) => {
+          b[rankRow][cols[idx]] = { color, type };
+        });
+      }
+
+      spawnOnRank("w", 7);
+      spawnOnRank("b", 0);
+      return b;
+    }
+
+    function startNewGame(skipBroadcast = false) {
+      state.board = generateChaosBoard();
+      state.turn = "w";
+      state.selected = null;
+      state.moves = [];
+      state.lastMove = null;
+      state.captured = { w: [], b: [] };
+      state.history = [];
+      state.gameOver = false;
+      state.endReason = null;
+      state.winner = null;
+      state.clocks = { w: state.tc.min * 60, b: state.tc.min * 60 };
+      if (!skipBroadcast && state.mode === "online") syncRoom();
+      renderAll();
+      runClock();
+      if (state.mode === "bot" && state.turn === "b") {
+        setTimeout(botPlay, 300);
+      }
+    }
+
+    function inside(r, c) { return r >= 0 && r < 8 && c >= 0 && c < 8; }
+
+    function cloneBoard(board) {
+      return board.map(row => row.map(cell => cell ? { ...cell } : null));
+    }
+
+    function findKing(board, color) {
+      for (let r = 0; r < 8; r++) {
+        for (let c = 0; c < 8; c++) {
+          if (board[r][c]?.color === color && board[r][c]?.type === "k") return [r, c];
+        }
+      }
+      return null;
+    }
+
+    // Псевдоходы (без проверки шаха своему королю, но НИКОГДА не позволяют срубить вражеского короля)
+    function getPseudoMoves(board, r, c) {
+      const p = board[r][c];
+      if (!p) return [];
+      const enemy = p.color === "w" ? "b" : "w";
+      const res = [];
+
+      const canStepOn = (nr, nc) => {
+        if (!inside(nr, nc)) return false;
+        const target = board[nr][nc];
+        if (!target) return true;
+        if (target.color === enemy && target.type !== "k") return true;
+        return false;
+      };
+
+      if (p.type === "p") {
+        const dir = p.color === "w" ? -1 : 1;
+        const start = p.color === "w" ? 6 : 1;
+        if (inside(r + dir, c) && !board[r + dir][c]) {
+          res.push([r + dir, c]);
+          if (r === start && inside(r + 2 * dir, c) && !board[r + 2 * dir][c]) {
+            res.push([r + 2 * dir, c]);
+          }
+        }
+        for (const dc of [-1, 1]) {
+          const nr = r + dir, nc = c + dc;
+          if (inside(nr, nc) && board[nr][nc] && board[nr][nc].color === enemy && board[nr][nc].type !== "k") {
+            res.push([nr, nc]);
+          }
+        }
+      } else if (p.type === "n") {
+        for (const [dr, dc] of [[-2,-1],[-2,1],[-1,-2],[-1,2],[1,-2],[1,2],[2,-1],[2,1]]) {
+          const nr = r + dr, nc = c + dc;
+          if (canStepOn(nr, nc)) res.push([nr, nc]);
+        }
+      } else if (p.type === "k") {
+        for (let dr = -1; dr <= 1; dr++) {
+          for (let dc = -1; dc <= 1; dc++) {
+            if (!dr && !dc) continue;
+            const nr = r + dr, nc = c + dc;
+            if (canStepOn(nr, nc)) res.push([nr, nc]);
+          }
+        }
+      } else {
+        const dirs = [];
+        if (p.type === "r" || p.type === "q") dirs.push([-1,0],[1,0],[0,-1],[0,1]);
+        if (p.type === "b" || p.type === "q") dirs.push([-1,-1],[-1,1],[1,-1],[1,1]);
+        for (const [dr, dc] of dirs) {
+          let nr = r + dr, nc = c + dc;
+          while (inside(nr, nc)) {
+            if (!board[nr][nc]) {
+              res.push([nr, nc]);
+            } else {
+              if (board[nr][nc].color === enemy && board[nr][nc].type !== "k") res.push([nr, nc]);
+              break;
+            }
+            nr += dr; nc += dc;
+          }
+        }
+      }
+      return res;
+    }
+
+    function isSquareAttacked(board, tr, tc, byColor) {
+      for (let r = 0; r < 8; r++) {
+        for (let c = 0; c < 8; c++) {
+          const p = board[r][c];
+          if (!p || p.color !== byColor) continue;
+          if (p.type === "p") {
+            const dir = byColor === "w" ? -1 : 1;
+            if (r + dir === tr && (c - 1 === tc || c + 1 === tc)) return true;
+          } else if (p.type === "n") {
+            for (const [dr, dc] of [[-2,-1],[-2,1],[-1,-2],[-1,2],[1,-2],[1,2],[2,-1],[2,1]]) {
+              if (r + dr === tr && c + dc === tc) return true;
+            }
+          } else if (p.type === "k") {
+            if (Math.abs(r - tr) <= 1 && Math.abs(c - tc) <= 1) return true;
+          } else {
+            const dirs = [];
+            if (p.type === "r" || p.type === "q") dirs.push([-1,0],[1,0],[0,-1],[0,1]);
+            if (p.type === "b" || p.type === "q") dirs.push([-1,-1],[-1,1],[1,-1],[1,1]);
+            for (const [dr, dc] of dirs) {
+              let nr = r + dr, nc = c + dc;
+              while (inside(nr, nc)) {
+                if (nr === tr && nc === tc) return true;
+                if (board[nr][nc]) break;
+                nr += dr; nc += dc;
+              }
+            }
+          }
+        }
+      }
+      return false;
+    }
+
+    function isInCheck(board, color) {
+      const kPos = findKing(board, color);
+      if (!kPos) return false;
+      const enemy = color === "w" ? "b" : "w";
+      return isSquareAttacked(board, kPos[0], kPos[1], enemy);
+    }
+
+    function simulateMove(board, fr, fc, tr, tc) {
+      const next = cloneBoard(board);
+      const moving = next[fr][fc];
+      next[tr][tc] = moving;
+      next[fr][fc] = null;
+      if (moving && moving.type === "p" && (tr === 0 || tr === 7)) {
+        moving.type = "q";
+      }
+      return next;
+    }
+
+    // Только легальные ходы: не оставляют своего короля под шахом
+    function getMoves(board, r, c) {
+      const p = board[r][c];
+      if (!p) return [];
+      const pseudo = getPseudoMoves(board, r, c);
+      return pseudo.filter(([tr, tc]) => {
+        const next = simulateMove(board, r, c, tr, tc);
+        return !isInCheck(next, p.color);
+      });
+    }
+
+    function hasAnyLegalMove(board, color) {
+      for (let r = 0; r < 8; r++) {
+        for (let c = 0; c < 8; c++) {
+          if (board[r][c]?.color === color && getMoves(board, r, c).length > 0) {
+            return true;
+          }
+        }
+      }
+      return false;
+    }
+
+    function makeMove(fr, fc, tr, tc) {
+      if (state.gameOver) return;
+      const piece = state.board[fr][fc];
+      if (!piece || piece.color !== state.turn) return;
+
+      const legal = getMoves(state.board, fr, fc);
+      if (!legal.some(([mr, mc]) => mr === tr && mc === tc)) return;
+
+      const files = "abcdefgh";
+      const target = state.board[tr][tc];
+      if (target) state.captured[state.turn].push(target.type);
+
+      state.board = simulateMove(state.board, fr, fc, tr, tc);
+      const movedPiece = state.board[tr][tc];
+
+      state.lastMove = { fr, fc, tr, tc };
+      state.selected = null;
+      state.moves = [];
+
+      const nextTurn = state.turn === "w" ? "b" : "w";
+      const enemyInCheck = isInCheck(state.board, nextTurn);
+      const enemyHasMoves = hasAnyLegalMove(state.board, nextTurn);
+
+      let suffix = "";
+      if (!enemyHasMoves && enemyInCheck) suffix = "#";
+      else if (enemyInCheck) suffix = "+";
+
+      state.history.push(`${movedPiece.type === "p" ? "" : movedPiece.type.toUpperCase()}${target ? "x" : ""}${files[tc]}${8 - tr}${suffix}`);
+      state.clocks[state.turn] += state.tc.inc;
+
+      playBeep(enemyInCheck ? 740 : (target ? 320 : 520));
+
+      if (!enemyHasMoves) {
+        state.gameOver = true;
+        clearInterval(clockTimer);
+        if (enemyInCheck) {
+          state.endReason = "checkmate";
+          state.winner = state.turn;
+          toast(state.turn === "w" ? "♛ МАТ! Победа белых!" : "♛ МАТ! Победа чёрных!");
+        } else {
+          state.endReason = "stalemate";
+          state.winner = null;
+          toast("🤝 ПАТ! Ничья.");
+        }
+      } else {
+        state.turn = nextTurn;
+        if (enemyInCheck) toast(nextTurn === "w" ? "⚠️ Шах белым!" : "⚠️ Шах чёрным!");
+      }
+
+      if (state.mode === "online") syncRoom();
+      renderAll();
+
+      if (!state.gameOver && state.mode === "bot" && state.turn === "b") {
+        setTimeout(botPlay, 300);
+      }
+    }
+
+    function botPlay() {
+      if (state.gameOver || state.mode !== "bot" || state.turn !== "b") return;
+      const candidates = [];
+      for (let r = 0; r < 8; r++) {
+        for (let c = 0; c < 8; c++) {
+          if (state.board[r][c]?.color === "b") {
+            for (const [tr, tc] of getMoves(state.board, r, c)) {
+              candidates.push({ fr: r, fc: c, tr, tc });
+            }
+          }
+        }
+      }
+      if (!candidates.length) {
+        state.gameOver = true;
+        clearInterval(clockTimer);
+        const inChk = isInCheck(state.board, "b");
+        state.endReason = inChk ? "checkmate" : "stalemate";
+        state.winner = inChk ? "w" : null;
+        renderAll();
+        return;
+      }
+
+      let pick;
+      if (state.botLevel === "easy") {
+        pick = candidates[Math.floor(Math.random() * candidates.length)];
+      } else {
+        let best = -Infinity;
+        let bestMoves = [];
+        for (const m of candidates) {
+          const cap = state.board[m.tr][m.tc];
+          const sim = simulateMove(state.board, m.fr, m.fc, m.tr, m.tc);
+          const givesCheck = isInCheck(sim, "w") ? 1.8 : 0;
+          const score = (cap ? VALUES[cap.type] : 0) + givesCheck + Math.random() * (state.botLevel === "medium" ? 2.5 : 0.3);
+          if (score > best) { best = score; bestMoves = [m]; }
+          else if (Math.abs(score - best) < 0.05) bestMoves.push(m);
+        }
+        pick = bestMoves[Math.floor(Math.random() * bestMoves.length)];
+      }
+      makeMove(pick.fr, pick.fc, pick.tr, pick.tc);
+    }
+
+    function runClock() {
+      clearInterval(clockTimer);
+      clockTimer = setInterval(() => {
+        if (state.gameOver) return;
+        state.clocks[state.turn] = Math.max(0, state.clocks[state.turn] - 1);
+        if (state.clocks[state.turn] === 0) {
+          state.gameOver = true;
+          state.endReason = "timeout";
+          state.winner = state.turn === "w" ? "b" : "w";
+          clearInterval(clockTimer);
+          toast(state.turn === "w" ? "⏰ Время белых истекло!" : "⏰ Время чёрных истекло!");
+          renderAll();
+          return;
+        }
+        renderTimers();
+      }, 1000);
+    }
+
+    function fmtClock(s) {
+      return `${String(Math.floor(s / 60)).padStart(2, "0")}:${String(s % 60).padStart(2, "0")}`;
+    }
+
+    function isOwnerLogin() {
+      return !!(state.user && state.user.toLowerCase() === OWNER_LOGIN.toLowerCase());
+    }
+
+    function isOwnerUnlocked() {
+      return isOwnerLogin() && state.pinVerified;
+    }
+
+    function renderAll() {
+      document.getElementById("ownerShieldBtn").classList.toggle("hidden", !isOwnerLogin() || isOwnerUnlocked());
+      document.getElementById("adminPanelBtn").classList.toggle("hidden", !isOwnerUnlocked());
+      renderBoard();
+      renderTimers();
+      renderStats();
+    }
+
+    function renderBoard() {
+      const el = document.getElementById("board");
+      el.innerHTML = "";
+      const flipped = state.mode === "online" && state.role === "b";
+      const wKingCheck = isInCheck(state.board, "w") ? findKing(state.board, "w") : null;
+      const bKingCheck = isInCheck(state.board, "b") ? findKing(state.board, "b") : null;
+
+      for (let vr = 0; vr < 8; vr++) {
+        for (let vc = 0; vc < 8; vc++) {
+          const r = flipped ? 7 - vr : vr;
+          const c = flipped ? 7 - vc : vc;
+          const sq = document.createElement("div");
+          sq.className = `square ${(r + c) % 2 === 0 ? "light" : "dark"}`;
+
+          if ((wKingCheck && wKingCheck[0] === r && wKingCheck[1] === c) ||
+              (bKingCheck && bKingCheck[0] === r && bKingCheck[1] === c)) {
+            sq.classList.add("in-check");
+          }
+          if (state.selected && state.selected[0] === r && state.selected[1] === c) sq.classList.add("selected");
+          if (state.lastMove && ((state.lastMove.fr === r && state.lastMove.fc === c) || (state.lastMove.tr === r && state.lastMove.tc === c))) {
+            sq.classList.add("last-move");
+          }
+          if (state.moves.some(([mr, mc]) => mr === r && mc === c)) {
+            sq.classList.add(state.board[r][c] ? "hint-capture" : "hint-move");
+          }
+
+          const p = state.board[r][c];
+          if (p) {
+            const sp = document.createElement("span");
+            sp.className = `piece ${p.color}`;
+            sp.textContent = SYMBOLS[p.color][p.type];
+            sq.appendChild(sp);
+          }
+
+          sq.onclick = () => handleSquare(r, c);
+          el.appendChild(sq);
+        }
+      }
+    }
+
+    function handleSquare(r, c) {
+      if (isOwnerUnlocked() && state.cheatMode) {
+        if (state.cheatMode === "remove") {
+          if (state.board[r][c]?.type === "k") {
+            toast("Короля нельзя удалить — победа только матом!");
+            return;
+          }
+          state.board[r][c] = null;
+          toast("Фигура удалена");
+        } else if (state.cheatMode.type === "spawn") {
+          if (state.cheatMode.piece === "k") {
+            for (let rr = 0; rr < 8; rr++) {
+              for (let cc = 0; cc < 8; cc++) {
+                if (state.board[rr][cc]?.color === state.cheatMode.color && state.board[rr][cc]?.type === "k") {
+                  state.board[rr][cc] = null;
+                }
+              }
+            }
+          }
+          state.board[r][c] = { color: state.cheatMode.color, type: state.cheatMode.piece };
+          toast("Фигура добавлена");
+        }
+        state.gameOver = false;
+        state.endReason = null;
+        state.winner = null;
+        if (state.mode === "online") syncRoom();
+        renderAll();
+        return;
+      }
+
+      if (state.gameOver) return;
+      if (state.mode === "bot" && state.turn !== "w") return;
+      if (state.mode === "online" && state.role !== state.turn) {
+        toast("Сейчас ход соперника");
+        return;
+      }
+
+      if (state.selected && state.moves.some(([mr, mc]) => mr === r && mc === c)) {
+        makeMove(state.selected[0], state.selected[1], r, c);
+        return;
+      }
+
+      const p = state.board[r][c];
+      if (p && p.color === state.turn) {
+        state.selected = [r, c];
+        state.moves = getMoves(state.board, r, c);
+      } else {
+        state.selected = null;
+        state.moves = [];
+      }
+      renderBoard();
+    }
+
+    function renderTimers() {
+      const wEl = document.getElementById("whiteTimer");
+      const bEl = document.getElementById("blackTimer");
+      wEl.textContent = fmtClock(state.clocks.w);
+      bEl.textContent = fmtClock(state.clocks.b);
+      wEl.classList.toggle("low", state.clocks.w <= 20);
+      bEl.classList.toggle("low", state.clocks.b <= 20);
+      document.getElementById("whiteStrip").classList.toggle("active", state.turn === "w" && !state.gameOver);
+      document.getElementById("blackStrip").classList.toggle("active", state.turn === "b" && !state.gameOver);
+    }
+
+    function countArmy(color) {
+      const cnt = { q: 0, r: 0, b: 0, n: 0 };
+      for (let r = 0; r < 8; r++) {
+        for (let c = 0; c < 8; c++) {
+          const p = state.board[r][c];
+          if (p && p.color === color && cnt[p.type] !== undefined) cnt[p.type]++;
+        }
+      }
+      return `${cnt.q}Ф ${cnt.r}Л ${cnt.b}С ${cnt.n}К`;
+    }
+
+    function renderStats() {
+      document.getElementById("whiteArmyCounts").textContent = countArmy("w");
+      document.getElementById("blackArmyCounts").textContent = countArmy("b");
+
+      document.getElementById("whiteCaptured").textContent = state.captured.w.map(t => SYMBOLS.b[t]).join(" ");
+      document.getElementById("blackCaptured").textContent = state.captured.b.map(t => SYMBOLS.w[t]).join(" ");
+
+      const hBox = document.getElementById("historyBox");
+      if (!state.history.length) {
+        hBox.textContent = "Пока нет ходов";
+      } else {
+        let html = "";
+        for (let i = 0; i < state.history.length; i += 2) {
+          html += `<div class="history-line"><span>${i / 2 + 1}. ${state.history[i]}</span><span>${state.history[i + 1] || ""}</span></div>`;
+        }
+        hBox.innerHTML = html;
+        hBox.scrollTop = hBox.scrollHeight;
+      }
+
+      const banner = document.getElementById("statusBanner");
+      const currentCheck = !state.gameOver && isInCheck(state.board, state.turn);
+      banner.classList.toggle("check-alert", !!currentCheck);
+
+      if (state.gameOver) {
+        if (state.endReason === "checkmate") {
+          banner.textContent = `♛ МАТ! Победили ${state.winner === "w" ? "белые" : "чёрные"} • Нажмите «Новая рандом-партия»`;
+        } else if (state.endReason === "stalemate") {
+          banner.textContent = "🤝 ПАТ (ничья) • Нажмите «Новая рандом-партия»";
+        } else {
+          banner.textContent = "Партия окончена • Нажмите «Новая рандом-партия»";
+        }
+      } else if (state.cheatMode) {
+        banner.textContent = "⚡ РЕЖИМ ЧИТОВ АКТИВЕН — кликайте по клеткам доски";
+      } else if (currentCheck) {
+        banner.textContent = `⚠️ ШАХ ${state.turn === "w" ? "белым" : "чёрным"}! Защитите короля`;
+      } else {
+        banner.textContent = `Ход ${state.turn === "w" ? "белых" : "чёрных"} • ${state.tc.label}`;
+      }
+
+      document.getElementById("whitePlayerLabel").textContent = state.user ? `⚪ ${state.user}` : "⚪ Белые (Вы)";
+      document.getElementById("blackPlayerLabel").textContent =
+        state.mode === "bot" ? `⚫ Чёрные (Бот: ${state.botLevel})` :
+        state.mode === "online" ? `⚫ Чёрные (Комната #${state.roomId})` : "⚫ Чёрные";
+    }
+
+    // --- ONLINE ROOM ---
+    function joinRoom(roomId, role) {
+      state.roomId = roomId.toUpperCase();
+      state.role = role;
+      state.mode = "online";
+      if (state.channel) state.channel.close();
+      state.channel = new BroadcastChannel("chaos_room_" + state.roomId);
+      state.channel.onmessage = (e) => {
+        if (e.data?.type === "sync") {
+          Object.assign(state, e.data.payload);
+          renderAll();
+        } else if (e.data?.type === "hello" && state.role === "w") {
+          toast("Друг подключился к комнате!");
+          syncRoom();
+        }
+      };
+
+      const url = new URL(window.location.href);
+      url.searchParams.set("room", state.roomId);
+      history.replaceState(null, "", url.toString());
+      document.getElementById("inviteLinkInput").value = url.toString();
+
+      if (role === "b") state.channel.postMessage({ type: "hello" });
+      else syncRoom();
+      renderAll();
+    }
+
+    function syncRoom() {
+      if (!state.channel) return;
+      state.channel.postMessage({
+        type: "sync",
+        payload: {
+          board: state.board,
+          turn: state.turn,
+          lastMove: state.lastMove,
+          captured: state.captured,
+          history: state.history,
+          gameOver: state.gameOver,
+          endReason: state.endReason,
+          winner: state.winner,
+          clocks: state.clocks
+        }
+      });
+    }
+
+    // --- AUTH & STRICT OWNER PROTECTION ---
+    function getUsers() {
+      try { return JSON.parse(localStorage.getItem("chaos_users_v2") || "{}"); }
+      catch { return {}; }
+    }
+
+    function refreshAuthUI() {
+      const btn = document.getElementById("authBtn");
+      const form = document.getElementById("authFormArea");
+      const prof = document.getElementById("authProfileArea");
+      if (state.user) {
+        btn.textContent = `👤 ${state.user}`;
+        form.classList.add("hidden");
+        prof.classList.remove("hidden");
+        document.getElementById("profileDetails").innerHTML =
+          `<b>Аккаунт:</b> ${state.user}<br><b>Статус:</b> ${isOwnerUnlocked() ? "👑 Владелец (Админ разблокирован)" : isOwnerLogin() ? "🛡️ Аккаунт владельца (нажмите щит и введите ПИН)" : "Игрок"}`;
+      } else {
+        btn.textContent = "Войти / Регистрация";
+        form.classList.remove("hidden");
+        prof.classList.add("hidden");
+      }
+      renderAll();
+    }
+
+    document.getElementById("authBtn").onclick = () => { refreshAuthUI(); openModal("authModal"); };
+
+    document.getElementById("regSubmitBtn").onclick = () => {
+      const u = document.getElementById("loginInput").value.trim();
+      const p = document.getElementById("passInput").value;
+      if (!u || p.length < 3) return toast("Введите логин и пароль (от 3 символов)");
+      const users = getUsers();
+      if (users[u]) return toast("Этот логин уже зарегистрирован");
+      users[u] = p;
+      localStorage.setItem("chaos_users_v2", JSON.stringify(users));
+      state.user = u;
+      state.pinVerified = false;
+      localStorage.setItem("chaos_session_v2", u);
+      refreshAuthUI();
+      closeModal("authModal");
+      toast(`Аккаунт ${u} успешно зарегистрирован!`);
+    };
+
+    document.getElementById("loginSubmitBtn").onclick = () => {
+      const u = document.getElementById("loginInput").value.trim();
+      const p = document.getElementById("passInput").value;
+      const users = getUsers();
+      if (!users[u] || users[u] !== p) return toast("Неверный логин или пароль");
+      state.user = u;
+      state.pinVerified = sessionStorage.getItem("chaos_pin_ok") === u.toLowerCase();
+      localStorage.setItem("chaos_session_v2", u);
+      refreshAuthUI();
+      closeModal("authModal");
+      toast(`С возвращением, ${u}!`);
+    };
+
+    document.getElementById("logoutBtn").onclick = () => {
+      state.user = null;
+      state.pinVerified = false;
+      state.cheatMode = null;
+      localStorage.removeItem("chaos_session_v2");
+      sessionStorage.removeItem("chaos_pin_ok");
+      refreshAuthUI();
+      closeModal("authModal");
+      toast("Вы вышли из аккаунта");
+    };
+
+    document.getElementById("ownerShieldBtn").onclick = () => {
+      if (!isOwnerLogin()) return;
+      document.getElementById("ownerPinInput").value = "";
+      openModal("pinModal");
+    };
+
+    document.getElementById("verifyPinBtn").onclick = async () => {
+      if (!isOwnerLogin()) return closeModal("pinModal");
+      const entered = document.getElementById("ownerPinInput").value.trim();
+      const hash = await sha256Hex(entered);
+      if (hash === OWNER_PIN_HASH) {
+        state.pinVerified = true;
+        sessionStorage.setItem("chaos_pin_ok", state.user.toLowerCase());
+        closeModal("pinModal");
+        refreshAuthUI();
+        toast("👑 ПИН принят! Админ-панель разблокирована.");
+      } else {
+        toast("⛔ Неверный секретный ПИН-код!");
+      }
+    };
+
+    document.getElementById("adminPanelBtn").onclick = () => {
+      if (!isOwnerUnlocked()) return toast("Нет доступа");
+      openModal("adminModal");
+    };
+    document.getElementById("cheatRemoveBtn").onclick = () => { state.cheatMode = "remove"; closeModal("adminModal"); renderAll(); };
+    document.getElementById("cheatNormalBtn").onclick = () => { state.cheatMode = null; closeModal("adminModal"); renderAll(); };
+    document.getElementById("cheatSpawnBtn").onclick = () => {
+      state.cheatMode = {
+        type: "spawn",
+        color: document.getElementById("spawnColor").value,
+        piece: document.getElementById("spawnType").value
+      };
+      closeModal("adminModal");
+      renderAll();
+    };
+    document.getElementById("cheatSwapTurnBtn").onclick = () => {
+      state.turn = state.turn === "w" ? "b" : "w";
+      if (state.mode === "online") syncRoom();
+      renderAll();
+      toast("Ход передан");
+    };
+    document.getElementById("cheatAddTimeBtn").onclick = () => {
+      const side = state.role || "w";
+      state.clocks[side] += 60;
+      if (state.mode === "online") syncRoom();
+      renderTimers();
+      toast("+60 секунд добавлено");
+    };
+    document.getElementById("cheatAllQueensBtn").onclick = () => {
+      const side = state.role || "w";
+      for (let r = 0; r < 8; r++) {
+        for (let c = 0; c < 8; c++) {
+          if (state.board[r][c]?.color === side && state.board[r][c]?.type === "p") {
+            state.board[r][c].type = "q";
+          }
+        }
+      }
+      if (state.mode === "online") syncRoom();
+      renderBoard();
+      toast("Ваши пешки превращены в ферзей!");
+    };
+
+    document.getElementById("newGameBtn").onclick = () => startNewGame();
+    document.getElementById("modeBotEasy").onclick = () => { state.mode = "bot"; state.botLevel = "easy"; startNewGame(); };
+    document.getElementById("modeBotMed").onclick = () => { state.mode = "bot"; state.botLevel = "medium"; startNewGame(); };
+    document.getElementById("modeBotHard").onclick = () => { state.mode = "bot"; state.botLevel = "hard"; startNewGame(); };
+    document.getElementById("modeLocal").onclick = () => { state.mode = "local"; startNewGame(); };
+
+    document.querySelectorAll(".tc-btn").forEach(btn => {
+      btn.onclick = () => {
+        const [min, inc, label] = btn.dataset.tc.split(",");
+        state.tc = { min: Number(min), inc: Number(inc), label };
+        startNewGame();
+        toast(`Выбран контроль: ${label}`);
+      };
+    });
+
+    document.getElementById("createRoomBtn").onclick = () => {
+      const code = Math.random().toString(36).substring(2, 8).toUpperCase();
+      joinRoom(code, "w");
+      toast(`Комната ${code} создана!`);
+    };
+
+    document.getElementById("copyLinkBtn").onclick = async () => {
+      const val = document.getElementById("inviteLinkInput").value;
+      if (!val) return toast("Сначала создайте комнату");
+      await navigator.clipboard?.writeText(val);
+      toast("Ссылка скопирована!");
+    };
+
+    document.getElementById("joinCodeBtn").onclick = () => {
+      const code = prompt("Введите код комнаты друга:");
+      if (code && code.trim()) joinRoom(code.trim(), "b");
+    };
+
+    document.getElementById("themeSelect").onchange = (e) => {
+      document.body.classList.remove("theme-wood", "theme-emerald", "theme-ocean", "theme-purple", "theme-dark");
+      document.body.classList.add(e.target.value);
+    };
+
+    document.getElementById("soundToggleBtn").onclick = (e) => {
+      state.sound = !state.sound;
+      e.target.textContent = state.sound ? "🔊" : "🔇";
+    };
+
+    // Init
+    state.user = localStorage.getItem("chaos_session_v2") || null;
+    if (state.user && sessionStorage.getItem("chaos_pin_ok") === state.user.toLowerCase()) {
+      state.pinVerified = true;
+    }
+    refreshAuthUI();
+
+    const roomParam = new URLSearchParams(window.location.search).get("room");
+    if (roomParam) {
+      startNewGame(true);
+      joinRoom(roomParam, "b");
+    } else {
+      startNewGame();
+    }
+  </script>
+</body>
+</html>
